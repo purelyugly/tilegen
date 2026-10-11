@@ -1,0 +1,27 @@
+{
+  "name": "tilegen",
+  "displayName": "TileGen",
+  "description": "47-blob autotile generator for Aseprite: Grass, Cliff, Water, Dirt, Road templates, layered groups, and multi-biome demo scene",
+  "version": "0.3.1",
+  "author": { "name": "TileGen" },
+  "publisher": "tilegen",
+  "license": "MIT",
+  "categories": [
+    "Scripts"
+  ],
+  "contributes": {
+    "scripts": [
+      {
+        "id": "tilegen",
+        "path": "./tilegen.lua"
+      }
+    ],
+    "commands": [
+      {
+        "id": "TileGenOpen",
+        "title": "Tilegen",
+        "group": "edit_new"
+      }
+    ]
+  }
+}

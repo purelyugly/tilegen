@@ -1,0 +1,28 @@
+# Third-party tools & references
+tilesetter-win-lite/
+autotiler-main/
+godot-47blob-transitions-pack/
+PixelLab.aseprite-extension
+
+# Scratch & test directories
+inspection/
+rebuild/
+rebuild2/
+assets/
+
+# Scratch & working art files
+*.aseprite
+mcp-*
+tmp-*
+*-indexed.png
+dirt_path.png
+road.png
+meadow-16px-autotile.png
+meadow-32px-autotile.png
+meadow-32px-autotile-indexed.png
+
+# OS / Editor metadata
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
