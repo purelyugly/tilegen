@@ -1,8 +1,8 @@
 {
   "name": "tilegen",
   "displayName": "TileGen",
-  "description": "47-blob autotile generator for Aseprite: Grass, Cliff, Water, Dirt, Road templates, layered groups, and multi-biome demo scene",
-  "version": "0.3.1",
+  "description": "47-blob autotile generator for Aseprite: generate tilesets from any active layer, export to new or current sprite, and 5x3 guide/biome templates",
+  "version": "0.4.1",
   "author": { "name": "TileGen" },
   "publisher": "tilegen",
   "license": "MIT",

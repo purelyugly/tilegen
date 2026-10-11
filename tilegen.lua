@@ -5,35 +5,58 @@ local TILE_SIZES = { 16, 24, 32, 48, 64 }
 
 local GROUP_TEMPLATES = "Templates"
 local GROUP_TILESETS  = "Tilesets"
-local GROUP_DEMO      = "Demo"
 
 local I18N = {
   en = {
     title = "Tilegen",
     tileSize = "Tile Size:",
-    biomes = "Biomes:",
-    actions = "Actions:",
-    preferences = "Preferences:",
+    sizeAuto = "Auto",
+    sectionBuild = "Tileset Generation:",
+    targetLabel = "Target:",
+    targetNew = "New Sprite (Atlas 8x6)",
+    targetCurrent = "Current Sprite",
+    btnBuild = "Build Tileset from Active Layer",
+    sectionTemplates = "Templates (Optional):",
+    presetGuide = "Empty Guide Grid (5x3)",
+    presetGrass = "Grass",
+    presetCliff = "Cliff",
+    presetWater = "Water",
+    presetDirt = "Dirt",
+    presetRoad = "Road",
+    btnCreateTemplate = "Create Template Layer",
+    btnCreateAll = "Create All 5 Types",
+    sectionPreferences = "Preferences:",
     language = "Language:",
-    btnAll = "Generate All",
-    btnTemplates = "Create Templates",
-    btnTilesets = "Build Tilesets",
-    btnDemo = "Build Demo Scene",
     errRgb = "Canvas must be in RGB color mode.",
+    errNoSprite = "Please open or create a sprite first, or use 'Create Template Layer' below.",
+    errNoLayer = "Please select a layer with your 5x3 artwork.",
+    errNoCel = "The active layer is empty in frame 1.",
     errLayout = "Internal layout error: 47 unique masks and empty slot 0 expected.",
   },
   ru = {
     title = "Tilegen",
     tileSize = "Размер тайла:",
-    biomes = "Биомы:",
-    actions = "Действия:",
-    preferences = "Настройки:",
+    sizeAuto = "Авто",
+    sectionBuild = "Генерация тайлсета:",
+    targetLabel = "Куда сохранить:",
+    targetNew = "В новый спрайт (Атлас 8x6)",
+    targetCurrent = "В текущий спрайт",
+    btnBuild = "Собрать тайлсет из активного слоя",
+    sectionTemplates = "Шаблоны (Опционально):",
+    presetGuide = "Пустая сетка-гайд (5x3)",
+    presetGrass = "Grass (Трава)",
+    presetCliff = "Cliff (Скала)",
+    presetWater = "Water (Вода)",
+    presetDirt = "Dirt (Земля)",
+    presetRoad = "Road (Дорога)",
+    btnCreateTemplate = "Создать слой шаблона",
+    btnCreateAll = "Создать все 5 видов",
+    sectionPreferences = "Настройки:",
     language = "Язык:",
-    btnAll = "Сгенерировать всё",
-    btnTemplates = "Создать шаблоны",
-    btnTilesets = "Собрать тайлсеты",
-    btnDemo = "Собрать демо-сцену",
     errRgb = "Холст должен быть в режиме RGB.",
+    errNoSprite = "Сначала откройте или создайте спрайт, либо нажмите «Создать слой шаблона» ниже.",
+    errNoLayer = "Пожалуйста, выберите слой с вашим шаблоном 5x3.",
+    errNoCel = "На активном слое нет рисунка в 1-м кадре.",
     errLayout = "Ошибка внутренней раскладки: ожидается 47 уникальных масок и пустой слот 0.",
   },
 }
@@ -58,62 +81,43 @@ local function t(key)
   return dict[key] or I18N.en[key] or key
 end
 
-local TYPES = {
-  grass = {
-    key = "grass",
-    preset = "grass",
-    label = "Grass",
-    template = "grass_template",
-    tiles = "grass_tileset",
-    tileset = "tileset_grass",
-    order = 1,
-  },
-  cliff = {
-    key = "cliff",
-    preset = "cliff",
-    label = "Cliff",
-    template = "cliff_template",
-    tiles = "cliff_tileset",
-    tileset = "tileset_cliff",
-    order = 2,
-  },
-  water = {
-    key = "water",
-    preset = "water",
-    label = "Water",
-    template = "water_template",
-    tiles = "water_tileset",
-    tileset = "tileset_water",
-    order = 3,
-  },
-  dirt = {
-    key = "dirt",
-    preset = "dirt",
-    label = "Dirt",
-    template = "dirt_template",
-    tiles = "dirt_tileset",
-    tileset = "tileset_dirt",
-    order = 4,
-  },
-  road = {
-    key = "road",
-    preset = "road",
-    label = "Road",
-    template = "road_template",
-    tiles = "road_tileset",
-    tileset = "tileset_road",
-    order = 5,
-  },
-}
-
-local ORDERED_KEYS = { "grass", "cliff", "water", "dirt", "road" }
-
-local function sizeOrDefault(value)
-  local size = tonumber(value)
-  for _, candidate in ipairs(TILE_SIZES) do
-    if candidate == size then return size end
+local function detectTileSize(sprite)
+  if not sprite then return 32 end
+  if (sprite.width % 5 == 0) and (sprite.height % 3 == 0) then
+    local sx = sprite.width // 5
+    local sy = sprite.height // 3
+    if sx == sy and sx > 0 then
+      for _, s in ipairs(TILE_SIZES) do
+        if s == sx then return sx end
+      end
+    end
+  end
+  if sprite.gridBounds and sprite.gridBounds.width == sprite.gridBounds.height and sprite.gridBounds.width > 0 then
+    local gw = sprite.gridBounds.width
+    for _, s in ipairs(TILE_SIZES) do
+      if s == gw then return gw end
+    end
   end
   return 32
+end
+
+local function resolveTileSize(val, sprite)
+  if val == "Auto" or val == "Авто" or not val then
+    return detectTileSize(sprite)
+  end
+  local num = tonumber(val)
+  for _, candidate in ipairs(TILE_SIZES) do
+    if candidate == num then return candidate end
+  end
+  return 32
+end
+
+local function cleanName(name)
+  if not name or #name == 0 then return "terrain" end
+  local clean = name:gsub("^template_", ""):gsub("_template$", "")
+  clean = clean:gsub("[^%w_%-]", "_")
+  if #clean == 0 then clean = "terrain" end
+  return clean
 end
 
 local function findLayer(sprite, name)
@@ -196,35 +200,6 @@ local function restoreStaticLayerImages(images)
   end
 end
 
-local function templateImage(sprite, size, typeInfo)
-  local layer = findLayer(sprite, typeInfo.template)
-  if not layer then return nil end
-  local cel = layer:cel(1)
-  if not cel then return nil end
-  local image = Image(5 * size, 3 * size, ColorMode.RGB)
-  image:drawImage(cel.image, Point(-cel.position.x, -cel.position.y))
-  return image
-end
-
-local function createTemplateLayer(sprite, size, typeInfo, parentGroup)
-  local template = core.newTemplate(size, typeInfo.preset)
-  removeLayer(sprite, typeInfo.template)
-  local layer = sprite:newLayer()
-  layer.name = typeInfo.template
-  if parentGroup then layer.parent = parentGroup end
-  sprite:newCel(layer, 1, template, Point(0, 0))
-  return layer
-end
-
-local function removeGenerated(sprite, typeInfo)
-  removeLayer(sprite, typeInfo.tiles)
-  for index = #sprite.tilesets, 1, -1 do
-    if sprite.tilesets[index].name == typeInfo.tileset then
-      sprite:deleteTileset(sprite.tilesets[index])
-    end
-  end
-end
-
 local function tileValue(index)
   return app.pixelColor.tile(index)
 end
@@ -248,222 +223,147 @@ local function createTilemap(sprite, name, parentGroup, tileset)
   return layer
 end
 
-local function createTileset(sprite, typeInfo, size, template)
-  local sheet = core.generate(template, size)
-  removeGenerated(sprite, typeInfo)
+local function extractTemplateImage(sprite, layer, size)
+  if not sprite or not layer then return nil end
+  local cel = layer:cel(1)
+  if not cel or not cel.image then return nil end
+  local img = Image(5 * size, 3 * size, ColorMode.RGB)
+  img:clear(app.pixelColor.rgba(0, 0, 0, 0))
+  img:drawImage(cel.image, Point(cel.position.x, cel.position.y))
+  return img
+end
+
+local function buildTilesetNewSprite(sourceImg, size, name)
+  local sheet = core.generate(sourceImg, size)
+  local newSprite = Sprite(core.SHEET_COLUMNS * size, core.SHEET_ROWS * size, ColorMode.RGB)
+  newSprite.gridBounds = Rectangle(0, 0, size, size)
+  local layer = newSprite.layers[1]
+  layer.name = name .. "_tileset"
+  local cel = layer:cel(1)
+  if cel then newSprite:deleteCel(cel) end
+  newSprite:newCel(layer, 1, sheet, Point(0, 0))
+
+  local tileset = newSprite:newTileset(Rectangle(0, 0, size, size), core.TILE_COUNT)
+  tileset.name = "tileset_" .. name
+  for i = 1, core.TILE_COUNT - 1 do
+    tileset:tile(i).image = core.cropTile(sheet, i, size)
+  end
+  app.activeSprite = newSprite
+  return newSprite
+end
+
+local function buildTilesetCurrentSprite(sprite, sourceImg, size, name)
+  local sheet = core.generate(sourceImg, size)
+  local group = getOrCreateGroup(sprite, GROUP_TILESETS)
+  local layerName = name .. "_tileset"
+  local tilesetName = "tileset_" .. name
+
+  removeLayer(sprite, layerName)
+  for idx = #sprite.tilesets, 1, -1 do
+    if sprite.tilesets[idx].name == tilesetName then
+      sprite:deleteTileset(sprite.tilesets[idx])
+    end
+  end
+
+  local staticLayers = captureStaticLayerImages(sprite)
+  ensureCanvas(sprite, 14 * size, 6 * size)
+  restoreStaticLayerImages(staticLayers)
+
   local tileset = sprite:newTileset(Rectangle(0, 0, size, size), core.TILE_COUNT)
-  tileset.name = typeInfo.tileset
-  for index = 1, core.TILE_COUNT - 1 do
-    tileset:tile(index).image = core.cropTile(sheet, index, size)
+  tileset.name = tilesetName
+  for i = 1, core.TILE_COUNT - 1 do
+    tileset:tile(i).image = core.cropTile(sheet, i, size)
   end
-  return tileset
-end
 
-local function pathMask(points, x, y)
-  local key = {}
-  for _, point in ipairs(points) do key[point.x .. ":" .. point.y] = true end
-  local mask = 0
-  local function hasPoint(px, py) return key[px .. ":" .. py] end
-  if hasPoint(x, y - 1) then mask = mask | 1 end
-  if hasPoint(x + 1, y - 1) and hasPoint(x + 1, y) and hasPoint(x, y - 1) then mask = mask | 2 end
-  if hasPoint(x + 1, y) then mask = mask | 4 end
-  if hasPoint(x + 1, y + 1) and hasPoint(x + 1, y) and hasPoint(x, y + 1) then mask = mask | 8 end
-  if hasPoint(x, y + 1) then mask = mask | 16 end
-  if hasPoint(x - 1, y + 1) and hasPoint(x - 1, y) and hasPoint(x, y + 1) then mask = mask | 32 end
-  if hasPoint(x - 1, y) then mask = mask | 64 end
-  if hasPoint(x - 1, y - 1) and hasPoint(x - 1, y) and hasPoint(x, y - 1) then mask = mask | 128 end
-  return mask
-end
-
-local function demoPoints(kind, wCells, hCells)
-  local points = {}
-  if kind == "grass" then
-    for y = 0, hCells - 1 do
-      for x = 0, wCells - 1 do
-        if not (x == 0 and y == 0) and not (x == wCells - 1 and y == 0)
-           and not (x == 0 and y == hCells - 1) and not (x == wCells - 1 and y == hCells - 1) then
-          points[#points + 1] = { x = x, y = y }
-        end
+  local mapLayer = createTilemap(sprite, layerName, group, tileset)
+  if mapLayer then
+    local cells = Image(core.SHEET_COLUMNS, core.SHEET_ROWS, ColorMode.TILEMAP)
+    for y = 0, core.SHEET_ROWS - 1 do
+      for x = 0, core.SHEET_COLUMNS - 1 do
+        cells:putPixel(x, y, tileValue(y * core.SHEET_COLUMNS + x))
       end
     end
-  elseif kind == "cliff" then
-    for y = 1, 4 do
-      for x = 8, 12 do
-        points[#points + 1] = { x = x, y = y }
-      end
-    end
-  elseif kind == "water" then
-    for y = 2, 5 do
-      for x = 2, 5 do
-        points[#points + 1] = { x = x, y = y }
-      end
-    end
-    points[#points + 1] = { x = 3, y = 6 }
-  elseif kind == "dirt" then
-    for y = 6, 9 do
-      for x = 2, 5 do
-        points[#points + 1] = { x = x, y = y }
-      end
-    end
-    for y = 8, 10 do
-      for x = 5, 8 do
-        points[#points + 1] = { x = x, y = y }
-      end
-    end
-  elseif kind == "road" then
-    for y = 9, 11 do
-      for x = 7, 12 do
-        points[#points + 1] = { x = x, y = y }
-      end
-    end
-    for y = 11, 13 do
-      for x = 7, 9 do
-        points[#points + 1] = { x = x, y = y }
-      end
-    end
+    setMapCel(sprite, mapLayer, cells, 6 * size, 0)
+    mapLayer.isVisible = true
   end
-  return points
+  sprite.gridBounds = Rectangle(0, 0, size, size)
+  app.activeSprite = sprite
+  return sprite
 end
 
-local function getActiveSpriteOrCreate(width, height)
+local function createTemplateLayer(size, presetKey)
   local sprite = app.activeSprite
   if not sprite then
-    sprite = Sprite(width, height, ColorMode.RGB)
+    sprite = Sprite(5 * size, 3 * size, ColorMode.RGB)
+    sprite.gridBounds = Rectangle(0, 0, size, size)
+    local layer = sprite.layers[1]
+    layer.name = presetKey .. "_template"
+    local tplImg = core.newTemplate(size, presetKey)
+    local cel = layer:cel(1)
+    if cel then sprite:deleteCel(cel) end
+    sprite:newCel(layer, 1, tplImg, Point(0, 0))
+    app.activeSprite = sprite
+    return layer
   end
+
   if sprite.colorMode ~= ColorMode.RGB then
     app.alert(t("errRgb"))
     return nil
   end
-  return sprite
-end
 
-local function buildTemplates(size, wanted)
-  local sprite = getActiveSpriteOrCreate(5 * size, 3 * size)
-  if not sprite then return end
+  local group = getOrCreateGroup(sprite, GROUP_TEMPLATES)
+  local layerName = presetKey .. "_template"
+  removeLayer(sprite, layerName)
+
   local staticLayers = captureStaticLayerImages(sprite)
   ensureCanvas(sprite, 5 * size, 3 * size)
   restoreStaticLayerImages(staticLayers)
+
+  local tplImg = core.newTemplate(size, presetKey)
+  local layer = sprite:newLayer()
+  layer.name = layerName
+  layer.parent = group
+  sprite:newCel(layer, 1, tplImg, Point(0, 0))
+  layer.isVisible = true
+  app.activeSprite = sprite
+  app.activeLayer = layer
+  return layer
+end
+
+local function createAllTemplates(size)
+  local sprite = app.activeSprite
+  if not sprite then
+    sprite = Sprite(5 * size, 3 * size, ColorMode.RGB)
+    sprite.gridBounds = Rectangle(0, 0, size, size)
+  end
+  if sprite.colorMode ~= ColorMode.RGB then
+    app.alert(t("errRgb"))
+    return
+  end
   local group = getOrCreateGroup(sprite, GROUP_TEMPLATES)
-  local created = {}
-  for _, key in ipairs(ORDERED_KEYS) do
-    if wanted[key] then
-      local layer = createTemplateLayer(sprite, size, TYPES[key], group)
-      created[#created + 1] = layer
-    end
-  end
-  for i, layer in ipairs(created) do
-    layer.isVisible = (i == #created)
-  end
-  sprite.gridBounds = Rectangle(0, 0, size, size)
-  app.activeSprite = sprite
-  if #created > 0 then app.activeLayer = created[#created] end
-end
-
-local function buildTilesets(size, wanted)
-  local sprite = app.activeSprite
-  if not sprite then
-    sprite = getActiveSpriteOrCreate(14 * size, 6 * size)
-  end
-  if not sprite then return end
   local staticLayers = captureStaticLayerImages(sprite)
-  ensureCanvas(sprite, 14 * size, 6 * size)
-  restoreStaticLayerImages(staticLayers)
-  local group = getOrCreateGroup(sprite, GROUP_TILESETS)
-  local created = {}
-  for _, key in ipairs(ORDERED_KEYS) do
-    if wanted[key] then
-      local typeInfo = TYPES[key]
-      local template = templateImage(sprite, size, typeInfo)
-      if not template then
-        template = core.newTemplate(size, typeInfo.preset)
-      end
-      local tileset = createTileset(sprite, typeInfo, size, template)
-      removeLayer(sprite, typeInfo.tiles)
-      local map = createTilemap(sprite, typeInfo.tiles, group, tileset)
-      if map then
-        local cells = Image(core.SHEET_COLUMNS, core.SHEET_ROWS, ColorMode.TILEMAP)
-        for y = 0, core.SHEET_ROWS - 1 do
-          for x = 0, core.SHEET_COLUMNS - 1 do
-            cells:putPixel(x, y, tileValue(y * core.SHEET_COLUMNS + x))
-          end
-        end
-        setMapCel(sprite, map, cells, 6 * size, 0)
-        created[#created + 1] = map
-      end
-    end
-  end
-  for i, map in ipairs(created) do
-    map.isVisible = (i == #created)
-  end
-  sprite.gridBounds = Rectangle(0, 0, size, size)
-  app.activeSprite = sprite
-end
-
-local function buildDemo(size, wanted)
-  local sprite = app.activeSprite
-  if not sprite then
-    sprite = getActiveSpriteOrCreate(14 * size, 21 * size)
-  end
-  if not sprite then return end
-  local wCells, hCells = 14, 14
-  local sceneWidth = wCells * size
-  local sceneY = 7 * size
-  local sceneHeight = hCells * size
-  local outputWidth = math.max(14 * size, sceneWidth)
-  local outputHeight = sceneY + sceneHeight
-  local staticLayers = captureStaticLayerImages(sprite)
-  ensureCanvas(sprite, outputWidth, outputHeight)
+  ensureCanvas(sprite, 5 * size, 3 * size)
   restoreStaticLayerImages(staticLayers)
 
-  local group = getOrCreateGroup(sprite, GROUP_DEMO)
-  for _, key in ipairs(ORDERED_KEYS) do
-    removeLayer(sprite, key .. "_demo")
-    local oldTsName = "demo_tileset_" .. key
-    for index = #sprite.tilesets, 1, -1 do
-      if sprite.tilesets[index].name == oldTsName then
-        sprite:deleteTileset(sprite.tilesets[index])
-      end
-    end
+  local created = {}
+  local keys = { "grass", "cliff", "water", "dirt", "road" }
+  for _, k in ipairs(keys) do
+    local layerName = k .. "_template"
+    removeLayer(sprite, layerName)
+    local tplImg = core.newTemplate(size, k)
+    local layer = sprite:newLayer()
+    layer.name = layerName
+    layer.parent = group
+    sprite:newCel(layer, 1, tplImg, Point(0, 0))
+    created[#created + 1] = layer
   end
-
-  for _, key in ipairs(ORDERED_KEYS) do
-    if wanted[key] then
-      local typeInfo = TYPES[key]
-      local template = templateImage(sprite, size, typeInfo)
-      if not template then
-        template = core.newTemplate(size, typeInfo.preset)
-      end
-      local demoInfo = {
-        key = key,
-        preset = typeInfo.preset,
-        label = typeInfo.label,
-        template = typeInfo.template,
-        tiles = key .. "_demo",
-        tileset = "demo_tileset_" .. key,
-      }
-      local tileset = createTileset(sprite, demoInfo, size, template)
-      local layer = createTilemap(sprite, demoInfo.tiles, group, tileset)
-      if layer then
-        local cells = Image(wCells, hCells, ColorMode.TILEMAP)
-        local points = demoPoints(key, wCells, hCells)
-        for _, point in ipairs(points) do
-          local mask = pathMask(points, point.x, point.y)
-          local tileIdx = core.tileIndexForMask(mask)
-          cells:putPixel(point.x, point.y, tileValue(tileIdx))
-        end
-        setMapCel(sprite, layer, cells, 0, sceneY)
-        layer.isVisible = true
-      end
-    end
+  for i, l in ipairs(created) do
+    l.isVisible = (i == #created)
   end
-  sprite.gridBounds = Rectangle(0, 0, size, size)
+  if #created > 0 then
+    app.activeLayer = created[#created]
+  end
   app.activeSprite = sprite
-end
-
-local function buildAll(size, wanted)
-  buildTemplates(size, wanted)
-  buildTilesets(size, wanted)
-  buildDemo(size, wanted)
 end
 
 local function validate47OrAlert()
@@ -474,6 +374,17 @@ local function validate47OrAlert()
   return true
 end
 
+local function presetKeyFromText(text)
+  if not text then return "guide" end
+  local lower = text:lower()
+  if lower:find("grass") or lower:find("трава") then return "grass" end
+  if lower:find("cliff") or lower:find("скала") then return "cliff" end
+  if lower:find("water") or lower:find("вода") then return "water" end
+  if lower:find("dirt")  or lower:find("земля") then return "dirt" end
+  if lower:find("road")  or lower:find("дорога") then return "road" end
+  return "guide"
+end
+
 local function showDialog()
   local dialog = Dialog(t("title"))
   local currentLang = getLanguage()
@@ -482,99 +393,93 @@ local function showDialog()
 
   dialog:combobox{
     id = "size",
-    option = "32",
-    options = { "16", "24", "32", "48", "64" },
+    option = t("sizeAuto"),
+    options = { t("sizeAuto"), "16", "24", "32", "48", "64" },
   }
 
-  dialog:separator{ text = t("biomes") }
+  dialog:separator{ text = t("sectionBuild") }
 
-  dialog:check{ id = "grass", text = "Grass", selected = true }
-  dialog:newrow{ always = true }
-  dialog:check{ id = "cliff", text = "Cliff", selected = true }
-  dialog:newrow{ always = true }
-  dialog:check{ id = "water", text = "Water", selected = true }
-  dialog:newrow{ always = true }
-  dialog:check{ id = "dirt",  text = "Dirt",  selected = true }
-  dialog:newrow{ always = true }
-  dialog:check{ id = "road",  text = "Road",  selected = true }
-
-  dialog:separator{ text = t("actions") }
+  dialog:combobox{
+    id = "target",
+    option = t("targetNew"),
+    options = { t("targetNew"), t("targetCurrent") },
+  }
 
   dialog:button{
-    id = "btn_all",
-    text = t("btnAll"),
+    id = "btn_build",
+    text = t("btnBuild"),
     onclick = function()
       if not validate47OrAlert() then return end
-      local sz = sizeOrDefault(dialog.data.size)
-      local wanted = {
-        grass = dialog.data.grass,
-        cliff = dialog.data.cliff,
-        water = dialog.data.water,
-        dirt  = dialog.data.dirt,
-        road  = dialog.data.road,
-      }
-      buildAll(sz, wanted)
+      local sprite = app.activeSprite
+      if not sprite then
+        app.alert(t("errNoSprite"))
+        return
+      end
+      if sprite.colorMode ~= ColorMode.RGB then
+        app.alert(t("errRgb"))
+        return
+      end
+      local layer = app.activeLayer
+      if not layer or layer.isGroup then
+        app.alert(t("errNoLayer"))
+        return
+      end
+      local size = resolveTileSize(dialog.data.size, sprite)
+      local sourceImg = extractTemplateImage(sprite, layer, size)
+      if not sourceImg then
+        app.alert(t("errNoCel"))
+        return
+      end
+
+      local name = cleanName(layer.name)
+      local isNewTarget = (dialog.data.target == t("targetNew"))
+      if isNewTarget then
+        buildTilesetNewSprite(sourceImg, size, name)
+      else
+        buildTilesetCurrentSprite(sprite, sourceImg, size, name)
+      end
     end,
   }
 
-  dialog:newrow{ always = true }
+  dialog:separator{ text = t("sectionTemplates") }
+
+  dialog:combobox{
+    id = "preset",
+    option = t("presetGuide"),
+    options = {
+      t("presetGuide"),
+      t("presetGrass"),
+      t("presetCliff"),
+      t("presetWater"),
+      t("presetDirt"),
+      t("presetRoad"),
+    },
+  }
 
   dialog:button{
     id = "btn_tpl",
-    text = t("btnTemplates"),
+    text = t("btnCreateTemplate"),
     onclick = function()
-      if not validate47OrAlert() then return end
-      local sz = sizeOrDefault(dialog.data.size)
-      local wanted = {
-        grass = dialog.data.grass,
-        cliff = dialog.data.cliff,
-        water = dialog.data.water,
-        dirt  = dialog.data.dirt,
-        road  = dialog.data.road,
-      }
-      buildTemplates(sz, wanted)
+      local sprite = app.activeSprite
+      local size = resolveTileSize(dialog.data.size, sprite)
+      local presetKey = presetKeyFromText(dialog.data.preset)
+      createTemplateLayer(size, presetKey)
     end,
   }
 
   dialog:newrow{ always = true }
 
   dialog:button{
-    id = "btn_ts",
-    text = t("btnTilesets"),
+    id = "btn_all_biomes",
+    text = t("btnCreateAll"),
     onclick = function()
-      if not validate47OrAlert() then return end
-      local sz = sizeOrDefault(dialog.data.size)
-      local wanted = {
-        grass = dialog.data.grass,
-        cliff = dialog.data.cliff,
-        water = dialog.data.water,
-        dirt  = dialog.data.dirt,
-        road  = dialog.data.road,
-      }
-      buildTilesets(sz, wanted)
+      local sprite = app.activeSprite
+      local size = resolveTileSize(dialog.data.size, sprite)
+      createAllTemplates(size)
     end,
   }
 
-  dialog:newrow{ always = true }
-
-  dialog:button{
-    id = "btn_demo",
-    text = t("btnDemo"),
-    onclick = function()
-      if not validate47OrAlert() then return end
-      local sz = sizeOrDefault(dialog.data.size)
-      local wanted = {
-        grass = dialog.data.grass,
-        cliff = dialog.data.cliff,
-        water = dialog.data.water,
-        dirt  = dialog.data.dirt,
-        road  = dialog.data.road,
-      }
-      buildDemo(sz, wanted)
-    end,
-  }
-
-  dialog:separator{ text = t("preferences") }
+  dialog:separator{ text = t("sectionPreferences") }
 
   dialog:combobox{
     id = "language",

@@ -21,6 +21,7 @@ local TEMPLATE_COLORS = {
 
 local PRESETS = {
   blank = "blank",
+  guide = "guide",
   grass = "grass",
   cliff = "cliff",
   water = "water",
@@ -151,10 +152,14 @@ function core.newTemplate(ts, preset)
   for ty = 0, 2 do
     for tx = 0, 4 do
       local kind = TEMPLATE_CELLS[ty + 1][tx + 1]
+      local c = TEMPLATE_COLORS[kind]
       for y = 0, ts - 1 do
         for x = 0, ts - 1 do
-          local c = TEMPLATE_COLORS[kind]
-          img:putPixel(tx * ts + x, ty * ts + y, rgba(c[1], c[2], c[3]))
+          if x == 0 or y == 0 or x == ts - 1 or y == ts - 1 then
+            img:putPixel(tx * ts + x, ty * ts + y, rgba(math.floor(c[1] * 0.72), math.floor(c[2] * 0.72), math.floor(c[3] * 0.72)))
+          else
+            img:putPixel(tx * ts + x, ty * ts + y, rgba(c[1], c[2], c[3]))
+          end
         end
       end
     end

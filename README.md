@@ -3,34 +3,31 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Aseprite Extension](https://img.shields.io/badge/Aseprite-Extension-orange.svg)](https://www.aseprite.org/)
 
-**TileGen** is an Aseprite extension that turns compact 5×3 templates (Autotiler-13 format) into complete **47-blob autotile tilesets** and layered demo tilemaps with a single click.
+**TileGen** is an Aseprite extension that turns compact 5×3 templates (Autotiler-13 format) into complete **47-blob autotile tilesets** with a single click.
 
 ---
 
 ## Features
 
-- **Standard 47-Blob Atlas:** Generates an 8×6 canonical atlas with empty slot 0 and 47 valid corner/edge terrain masks.
-- **Flexible Tile Sizes:** Supports `16px`, `24px`, `32px`, `48px`, and `64px` grid sizes.
-- **5 Built-in Biomes:**
-  - **Grass (Meadow):** Lush top-down meadow terrain.
-  - **Cliff:** Elevated plateau with layered stone rock wall.
-  - **Water:** Shoreline lake with calm water foam highlights.
-  - **Dirt:** Meandering earthy trail with grass edge fringes.
-  - **Road:** Cobblestone path with stone edging.
-- **Clean Layer Hierarchy:** Automatically organizes output into separate groups:
-  - `📁 Templates` (`grass_template`, `cliff_template`, etc.)
-  - `📁 Tilesets` (`grass_tileset`, `cliff_tileset`, etc.)
-  - `📁 Demo` (`grass_demo`, `cliff_demo`, etc.)
-- **Multilingual UI:** Seamless English (`en`) and Russian (`ru`) switching with persistent preferences.
+- **Generate from Any Active Layer:** Draw your terrain (e.g. wooden floor `wood_floor`, stone `stone_path`, dungeon wall `wall`) on any layer, and TileGen will compile it into `<layer_name>_tileset`.
+- **Target Destination:**
+  - **New Sprite (Atlas 8×6):** Creates a clean 8×6 sprite sheet with standard GameMaker-47 layout, ready for instant PNG export.
+  - **Current Sprite:** Embeds the tileset as a Tilemap layer under the `Tilesets` group.
+- **Template Presets as an Option:**
+  - **Empty Guide Grid (5×3):** Color-coded technical guide showing exact positions of outer corners, border edges, center fill, and inner corners.
+  - **Biomes:** Ready-to-use canonical presets for Grass (Meadow), Cliff, Water, Dirt, and Road.
+  - **Create All 5 Types:** 1-click batch creation of all 5 template types.
+- **Auto Tile Size Detection:** Automatically detects tile sizes (`16px`, `24px`, `32px`, `48px`, `64px`) from canvas proportions or grid bounds.
+- **Multilingual UI:** Seamless English (`en`) and Russian (`ru`) localization with persistent preferences (defaults to English).
 
 ---
 
 ## Installation
 
 1. Download `TileGen.aseprite-extension`.
-2. Double-click the `.aseprite-extension` file or install it via Aseprite:
+2. Double-click the file or install via Aseprite:
    - **Edit** → **Preferences** → **Extensions** → **Add Extension**.
-3. Restart Aseprite or look for **Tilegen** in the top menu / **Edit** → **Tilegen**.
+3. Open **Edit** → **Tilegen**.
 
 ---
 
@@ -50,17 +47,6 @@ row 2: [outer]  [edgeH]  [outer]  [unused] [unused]
 - **fill:** Solid terrain center.
 - **inner:** Four inner corner quarters (2×2 block in top-right).
 - **unused:** Reserved slots (not sampled by generator).
-
----
-
-## Quick Start
-
-1. Open Aseprite and run **Edit** → **Tilegen**.
-2. Select your tile size (e.g. `32`).
-3. Check the biomes you want to generate.
-4. Click:
-   - **Generate All** (`Сгенерировать всё`) — creates templates, compiles tilesets, and constructs a live multi-layer demo scene.
-   - Or run individual steps: **Create Templates**, **Build Tilesets**, **Build Demo Scene**.
 
 ---
 

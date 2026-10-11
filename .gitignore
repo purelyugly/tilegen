@@ -26,3 +26,4 @@ meadow-32px-autotile-indexed.png
 Thumbs.db
 *.tmp
 *.bak
+.codegraph/
