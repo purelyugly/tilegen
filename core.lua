@@ -29,14 +29,16 @@ local PRESETS = {
   road = "road",
 }
 
-local REFERENCE_PATHS = {
-  grass = "meadow-template-32px.png",
+local REFERENCE_FILES = {
+  grass = "grass-template-32px.png",
   cliff = "cliff-template-32px.png",
   water = "water-template-32px.png",
   dirt = "dirt-template-32px.png",
   ["dirt-on-grass"] = "dirt-template-32px.png",
   road = "road-template-32px.png",
 }
+
+local REFERENCE_PATHS = {}
 
 local LAYOUT_GRID = {
   { -1, 255, 127, 253, 125, 247, 119, 245 },
@@ -52,9 +54,31 @@ core.TEMPLATE_COLUMNS, core.TEMPLATE_ROWS = 5, 3
 core.TILE_SIZES = { 16, 24, 32, 48, 64 }
 core.SHEET_COLUMNS, core.SHEET_ROWS, core.TILE_COUNT = 8, 6, 48
 
+-- Preview maps are intentionally data-only so new examples can be added without
+-- changing the preview renderer.
+core.PREVIEW_EXAMPLES = {
+  {
+    key = "clearing",
+    rows = {
+      "...........",
+      "...#####...",
+      "..#######..",
+      ".#########.",
+      "..#######..",
+      "...#####...",
+      "...........",
+    },
+  },
+}
+
 function core.setReferenceDirectory(path)
-  for preset, filename in pairs(REFERENCE_PATHS) do
-    REFERENCE_PATHS[preset] = app.fs.joinPath(path, filename)
+  for preset, filename in pairs(REFERENCE_FILES) do
+    local presetPath = app.fs.joinPath(path, "presets", filename)
+    if app.fs.isFile(presetPath) then
+      REFERENCE_PATHS[preset] = presetPath
+    else
+      REFERENCE_PATHS[preset] = app.fs.joinPath(path, filename)
+    end
   end
 end
 
@@ -190,7 +214,22 @@ function core.cropTile(sheet, index, ts)
   return out
 end
 
+function core.canonicalMask(mask)
+  local m = mask
+  -- Classic 47-blob glue rule: a corner-diagonal bit only matters when both
+  -- adjacent edges are present; otherwise the tile renders identically without it.
+  local function glued(mask, cornerBit, bitV, bitH)
+    return (mask & cornerBit) ~= 0 and (mask & bitV) ~= 0 and (mask & bitH) ~= 0
+  end
+  if not glued(m, 128, N, W) then m = m & ~128 end
+  if not glued(m, 2, N, E) then m = m & ~2 end
+  if not glued(m, 32, S, W) then m = m & ~32 end
+  if not glued(m, 8, S, E) then m = m & ~8 end
+  return m
+end
+
 function core.tileIndexForMask(mask)
+  mask = core.canonicalMask(mask)
   for y = 1, 6 do
     for x = 1, 8 do
       if LAYOUT_GRID[y][x] == mask then
@@ -216,6 +255,29 @@ end
 
 function core.layoutGrid()
   return LAYOUT_GRID
+end
+
+function core.generatePreviewMask(rows, x, y)
+  local mask = 0
+  local neighbors = {
+    { dx = 0, dy = -1, bit = N },
+    { dx = 1, dy = 0, bit = E },
+    { dx = 0, dy = 1, bit = S },
+    { dx = -1, dy = 0, bit = W },
+    { dx = 1, dy = -1, bit = 2 },
+    { dx = 1, dy = 1, bit = 8 },
+    { dx = -1, dy = 1, bit = 32 },
+    { dx = -1, dy = -1, bit = 128 },
+  }
+  local height = #rows
+  local width = #rows[1]
+  for _, neighbor in ipairs(neighbors) do
+    local nx, ny = x + neighbor.dx, y + neighbor.dy
+    if ny >= 1 and ny <= height and nx >= 1 and nx <= width and rows[ny]:sub(nx, nx) == "#" then
+      mask = mask | neighbor.bit
+    end
+  end
+  return mask
 end
 
 return core

@@ -21,6 +21,9 @@ meadow-16px-autotile.png
 meadow-32px-autotile.png
 meadow-32px-autotile-indexed.png
 
+# Build artifacts
+*.aseprite-extension
+
 # OS / Editor metadata
 .DS_Store
 Thumbs.db

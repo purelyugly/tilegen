@@ -9,25 +9,33 @@
 
 ## Features
 
-- **Generate from Any Active Layer:** Draw your terrain (e.g. wooden floor `wood_floor`, stone `stone_path`, dungeon wall `wall`) on any layer, and TileGen will compile it into `<layer_name>_tileset`.
-- **Target Destination:**
-  - **New Sprite (Atlas 8×6):** Creates a clean 8×6 sprite sheet with standard GameMaker-47 layout, ready for instant PNG export.
-  - **Current Sprite:** Embeds the tileset as a Tilemap layer under the `Tilesets` group.
-- **Template Presets as an Option:**
-  - **Empty Guide Grid (5×3):** Color-coded technical guide showing exact positions of outer corners, border edges, center fill, and inner corners.
-  - **Biomes:** Ready-to-use canonical presets for Grass (Meadow), Cliff, Water, Dirt, and Road.
-  - **Create All 5 Types:** 1-click batch creation of all 5 template types.
-- **Auto Tile Size Detection:** Automatically detects tile sizes (`16px`, `24px`, `32px`, `48px`, `64px`) from canvas proportions or grid bounds.
-- **Multilingual UI:** Seamless English (`en`) and Russian (`ru`) localization with persistent preferences (defaults to English).
+- **Generate from Any Active Layer:** Draw your terrain (e.g. wooden floor `wood_floor`, stone `stone_path`, dungeon wall `wall`) on any layer, and TileGen will compile it into `<layer_name>_tileset` in a new sprite (atlas 8×6, GameMaker-47 layout) ready for instant PNG export.
+- **Built-in Guide Grid:** One click inserts an empty color-coded 5×3 guide showing exact positions of outer corners, border edges, center fill, and inner corners.
+- **Live Map Preview:** Builds an editable preview sprite (`<name>_tilegen_preview.aseprite`, same folder as the source) with a real Tilemap layer (`Map - clearing`), scattered **Decals** layer, all atlas tiles (`Atlas 8x6`), and per-frame variant tilesets — edit the map tiles by hand, then re-update.
+- **Tile size** picker (`Auto` detects `16px`–`64px` from canvas proportions or grid bounds).
+- **Multilingual UI:** Seamless English and Russian localization with persistent preferences (defaults to English).
 
 ---
 
 ## Installation
 
-1. Download `TileGen.aseprite-extension`.
+1. Download the latest `TileGen.aseprite-extension` from the [Releases](https://github.com/davidaganov/tilegen/releases) page.
 2. Double-click the file or install via Aseprite:
    - **Edit** → **Preferences** → **Extensions** → **Add Extension**.
-3. Open **Edit** → **Tilegen**.
+3. Open **Edit** → **TileGen**.
+
+---
+
+## Quick Start
+
+1. Open Aseprite and open the extension via **Edit** → **TileGen**.
+2. Click **Insert grid 5×3** (or draw your own 5×3 terrain on any layer).
+3. With your terrain layer active, choose the destination:
+   - **New sprite (atlas 8×6):** instant exportable atlas sheet.
+   - **Save to file:** saves the tileset sprite to the `.aseprite` path you pick.
+4. Click **Build tileset**.
+4. Click **Update preview** to generate the editable map preview sprite.
+5. All actions are safe and support single-step **Undo / Redo** (`Ctrl+Z` / `Ctrl+Y`).
 
 ---
 
@@ -47,6 +55,31 @@ row 2: [outer]  [edgeH]  [outer]  [unused] [unused]
 - **fill:** Solid terrain center.
 - **inner:** Four inner corner quarters (2×2 block in top-right).
 - **unused:** Reserved slots (not sampled by generator).
+
+---
+
+## Building from Source
+
+To package the extension manually on Windows:
+
+```powershell
+.\build.ps1
+```
+
+Or compress using any ZIP archiver into `TileGen.aseprite-extension` containing:
+- `package.json`
+- `tilegen.lua`
+- `core.lua`
+- `presets/`
+- `LICENSE`
+- `README.md`
+
+---
+
+## Compatibility
+
+- **Aseprite:** v1.3 or higher (tested with Lua API v1.3+).
+- **Color Mode:** RGB.
 
 ---
 

@@ -1,10 +1,21 @@
 {
   "name": "tilegen",
   "displayName": "TileGen",
-  "description": "47-blob autotile generator for Aseprite: generate tilesets from any active layer, export to new or current sprite, and 5x3 guide/biome templates",
-  "version": "0.4.1",
-  "author": { "name": "TileGen" },
-  "publisher": "tilegen",
+  "description": "47-blob autotile generator for Aseprite: draw a 5x3 template grid, build the tileset and preview it on an editable live map",
+  "version": "0.8.4",
+  "author": {
+    "name": "David Aganov",
+    "url": "https://github.com/davidaganov"
+  },
+  "publisher": "davidaganov",
+  "homepage": "https://github.com/davidaganov/tilegen#readme",
+  "bugs": {
+    "url": "https://github.com/davidaganov/tilegen/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/davidaganov/tilegen.git"
+  },
   "license": "MIT",
   "categories": [
     "Scripts"
@@ -19,7 +30,7 @@
     "commands": [
       {
         "id": "TileGenOpen",
-        "title": "Tilegen",
+        "title": "TileGen",
         "group": "edit_new"
       }
     ]
